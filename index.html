@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>campea</title>
+
+<!-- Pixel font -->
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:#000000;
+    --accent:#ffd76b;
+    --muted:#9a9a9a;
+    --white:#ffffff;
+    --pixel-font: "Press Start 2P", monospace;
+    --safe-top: env(safe-area-inset-top, 12px);
+    --safe-bottom: env(safe-area-inset-bottom, 12px);
+  }
+
+  /* reset */
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{
+    background:var(--bg);
+    color:var(--white);
+    font-family:system-ui, -apple-system, Roboto, "Helvetica Neue", Arial;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    -webkit-text-size-adjust:100%;
+  }
+
+  /* app layout centered */
+  .app{
+    min-height:100vh;
+    padding: calc(var(--safe-top) + 12px) 14px calc(var(--safe-bottom) + 12px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  /* ---------- START SCREEN: ONLY BUTTON ---------- */
+  .start-screen{
+    width:100%;
+    max-width:520px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .start-btn{
+    width:92%;
+    max-width:420px;
+    background: linear-gradient(180deg, #ffd76b, #f0a500);
+    border:none;
+    padding:18px 20px;
+    border-radius:14px;
+    font-family:var(--pixel-font);
+    font-size:13px;
+    color:#000;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.6);
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    touch-action: manipulation;
+    cursor:pointer;
+  }
+  .start-btn:active{ transform: translateY(1px) }
+  .typed{ white-space:nowrap; display:inline-block }
+  .caret{ display:inline-block; margin-left:8px; animation: blink 850ms steps(1) infinite; }
+  @keyframes blink{ 50%{ opacity:0 } }
+
+  /* ---------- STAGE SCREEN: FRAMES & VIDEO ---------- */
+  .stage-screen{
+    width:100%;
+    max-width:520px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    align-items:center;
+    justify-content:flex-start;
+    padding-top:8px;
+    position:relative;
+  }
+  .frame-wrap{
+    width:100%;
+    background:linear-gradient(180deg,#060606,#0d0d0d);
+    border-radius:18px;
+    padding:12px;
+    min-height:46vh;
+    max-height:72vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.7);
+  }
+  img.frame-img{
+    max-width:90%;
+    max-height:100%;
+    object-fit:contain;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    transition: opacity 140ms ease;
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+  .video-wrap{ width:100%; display:flex; flex-direction:column; gap:8px; align-items:center; }
+  video.final-video{
+    width:100%;
+    max-height:64vh;
+    border-radius:12px;
+    background:#000;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.7);
+  }
+
+  /* final message overlay */
+  .final-msg{
+    position:fixed;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    pointer-events:none;
+  }
+  .final-card{
+    pointer-events:auto;
+    background: rgba(6,6,6,0.98);
+    border-radius:16px;
+    padding:18px 22px;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.85);
+    border: 1px solid rgba(255,255,255,0.03);
+  }
+  .final-text{
+    font-family:var(--pixel-font);
+    color:var(--white);
+    font-size:13px;
+    text-align:center;
+  }
+  .heart{ color:#ff6b88; margin-left:8px }
+
+  .hidden{ display:none !important }
+
+  @media (min-width:720px){
+    .start-btn{ font-size:14px; padding:20px }
+    .final-text{ font-size:14px }
+  }
+</style>
+</head>
+<body>
+  <main class="app" role="main">
+
+    <!-- START SCREEN (ONLY BUTTON) -->
+    <div id="startScreen" class="start-screen" aria-hidden="false">
+      <button id="startBtn" class="start-btn" aria-label="Alguem quer te mostrar algo">
+        <span id="typedText" class="typed" aria-hidden="true"></span>
+        <span id="caret" class="caret" aria-hidden="true">█</span>
+      </button>
+    </div>
+
+    <!-- STAGE SCREEN (hidden until button click) -->
+    <div id="stageScreen" class="stage-screen hidden" aria-hidden="true">
+
+      <!-- FRAMES AREA -->
+      <div id="frameWrap" class="frame-wrap" aria-live="polite" aria-atomic="true">
+        <img id="frameImg" class="frame-img" src="" alt="frame do gatinho">
+      </div>
+
+      <!-- VIDEO AREA (hidden until frames finish) -->
+      <div id="videoWrap" class="video-wrap hidden" aria-hidden="true">
+        <video id="finalVideo" class="final-video" controls playsinline webkit-playsinline></video>
+        <!-- input removed by request: no file chooser shown -->
+      </div>
+
+    </div>
+
+    <!-- FINAL MESSAGE (hidden until video ends) -->
+    <div id="finalMsg" class="final-msg hidden" aria-hidden="true">
+      <div class="final-card" role="status" aria-live="polite">
+        <div class="final-text">na próxima você vai brilhar mais ainda <span class="heart">❤</span></div>
+      </div>
+    </div>
+
+  </main>
+
+<script>
+/* ================== CONFIGURAÇÃO ==================
+ - Coloque suas 10 imagens em /images/frame01.png ... frame10.png
+ - Se quiser que o vídeo já venha junto, defina VIDEO_SRC = 'video/myvideo.mp4'
+   Caso contrário, sem input, o vídeo não será carregado automaticamente.
+*/
+const IMAGES = [
+  '1.png',
+  '2.png',
+  '3.png',
+  '4.jpg',
+  '5.png',
+  '6.png',
+  '7.png',
+  '8.png',
+  '9.png',
+  '10.png'
+];
+const FRAME_MS = 1500; // 1.5s
+const VIDEO_SRC = 'video.mp4'; // <- vídeo definido conforme pedido
+
+/* ================== ELEMENTOS ================== */
+const startScreen = document.getElementById('startScreen');
+const startBtn = document.getElementById('startBtn');
+const typedText = document.getElementById('typedText');
+const caret = document.getElementById('caret');
+
+const stageScreen = document.getElementById('stageScreen');
+const frameWrap = document.getElementById('frameWrap');
+const frameImg = document.getElementById('frameImg');
+
+const videoWrap = document.getElementById('videoWrap');
+const videoEl = document.getElementById('finalVideo');
+
+const finalMsg = document.getElementById('finalMsg');
+
+/* ================== TYPING (BOTÃO INICIAL) ================== */
+const BUTTON_TEXT = 'Alguem quer te mostrar algo';
+let tIdx = 0;
+let typingTimer = null;
+
+function startTyping(speed = 70){
+  typedText.textContent = '';
+  caret.style.display = 'inline-block';
+  tIdx = 0;
+  if (typingTimer) clearTimeout(typingTimer);
+  (function step(){
+    typedText.textContent = BUTTON_TEXT.slice(0, tIdx);
+    tIdx++;
+    if (tIdx <= BUTTON_TEXT.length){
+      typingTimer = setTimeout(step, speed);
+    } else {
+      caret.style.display = 'none';
+    }
+  })();
+}
+startTyping(70);
+
+function finishTypingInstantly(){
+  if (tIdx <= BUTTON_TEXT.length){
+    typedText.textContent = BUTTON_TEXT;
+    caret.style.display = 'none';
+    if (typingTimer) clearTimeout(typingTimer);
+    tIdx = BUTTON_TEXT.length + 1;
+  }
+}
+
+/* ================== TRANSIÇÃO: BOTÃO -> TELA DE FRAMES ================== */
+startBtn.addEventListener('click', () => {
+  finishTypingInstantly();
+
+  // hide start screen, show stage screen
+  startScreen.classList.add('hidden');
+  startScreen.setAttribute('aria-hidden','true');
+
+  stageScreen.classList.remove('hidden');
+  stageScreen.setAttribute('aria-hidden','false');
+
+  // start frames
+  startSequence();
+});
+
+startBtn.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    startBtn.click();
+  }
+});
+
+/* ================== PRELOAD IMAGES ================== */
+(function preload(list){
+  list.forEach(src => { const i = new Image(); i.src = src; });
+})(IMAGES);
+
+/* ================== SEQUÊNCIA DE FRAMES ================== */
+let frameIndex = 0;
+let seqTimer = null;
+
+function showFrame(idx){
+  if (idx < 0 || idx >= IMAGES.length) return;
+  frameImg.style.opacity = 0;
+  setTimeout(()=> {
+    frameImg.src = IMAGES[idx];
+    frameImg.alt = 'frame ' + (idx+1);
+    frameImg.style.opacity = 1;
+  }, 90);
+}
+
+function startSequence(){
+  frameIndex = 0;
+  showFrame(frameIndex);
+
+  seqTimer = setInterval(() => {
+    frameIndex++;
+    if (frameIndex >= IMAGES.length){
+      clearInterval(seqTimer);
+      seqTimer = null;
+      onFramesEnd();
+      return;
+    }
+    showFrame(frameIndex);
+  }, FRAME_MS);
+}
+
+/* ================== AO TERMINAR OS FRAMES: MOSTRAR VÍDEO ================== */
+function onFramesEnd(){
+  frameWrap.classList.add('hidden');
+  frameWrap.setAttribute('aria-hidden','true');
+
+  // show video container (if VIDEO_SRC present it will load)
+  videoWrap.classList.remove('hidden');
+  videoWrap.setAttribute('aria-hidden','false');
+
+  if (VIDEO_SRC){
+    videoEl.src = VIDEO_SRC;
+    videoEl.load();
+    videoEl.play().catch(()=>{});
+  } else {
+    // No input and no VIDEO_SRC: video area is visible but empty.
+    // You can set VIDEO_SRC in the top constant to load a video file in the repo.
+  }
+}
+
+/* ================== QUANDO O VÍDEO TERMINA ================== */
+videoEl.addEventListener('ended', () => {
+  videoWrap.classList.add('hidden');
+  videoWrap.setAttribute('aria-hidden','true');
+
+  finalMsg.classList.remove('hidden');
+  finalMsg.setAttribute('aria-hidden','false');
+  finalMsg.style.opacity = 0;
+  finalMsg.style.transition = 'opacity 360ms ease';
+  requestAnimationFrame(()=> finalMsg.style.opacity = 1);
+});
+
+/* prevent iOS overscroll jitter */
+document.addEventListener('touchstart', ()=>{}, {passive:true});
+</script>
+</body>
+</html>
